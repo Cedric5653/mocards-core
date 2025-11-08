@@ -1,0 +1,185 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         010: Visit Tables
+         Tables: visit_type, visit
+         ============================================ -->
+
+    <!-- Changeset 010-01: Create Visit Type Table -->
+    <changeSet id="010-01-create-visit-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="visit_type"/></not>
+        </preConditions>
+        
+        <comment>Create visit_type table for types of patient visits</comment>
+        
+        <createTable tableName="visit_type">
+            <column name="visit_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(1024)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="visit_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 010-02: Create Visit Table -->
+    <changeSet id="010-02-create-visit-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="visit"/></not>
+        </preConditions>
+        
+        <comment>Create visit table for patient visits</comment>
+        
+        <createTable tableName="visit">
+            <column name="visit_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="patient_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="visit_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="location_id" type="int"/>
+            <column name="date_started" type="datetime">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_stopped" type="datetime"/>
+            <column name="indication_concept_id" type="int"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="visit" 
+                                baseColumnNames="patient_id"
+                                constraintName="fk_visit_patient"
+                                referencedTableName="patient" 
+                                referencedColumnNames="patient_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="visit" 
+                                baseColumnNames="visit_type_id"
+                                constraintName="fk_visit_visit_type"
+                                referencedTableName="visit_type" 
+                                referencedColumnNames="visit_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="visit" 
+                                baseColumnNames="location_id"
+                                constraintName="fk_visit_location"
+                                referencedTableName="location" 
+                                referencedColumnNames="location_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="visit" 
+                                baseColumnNames="indication_concept_id"
+                                constraintName="fk_visit_indication_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="visit"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 010-03: Create Indexes for Visit Tables -->
+    <changeSet id="010-03-create-visit-indexes" author="mocard">
+        <comment>Create performance indexes for visit tables</comment>
+        
+        <!-- Visit Type indexes -->
+        <createIndex tableName="visit_type" indexName="idx_visit_type_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="visit_type" indexName="idx_visit_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="visit_type" indexName="idx_visit_type_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Visit indexes -->
+        <createIndex tableName="visit" indexName="idx_visit_patient">
+            <column name="patient_id"/>
+        </createIndex>
+        <createIndex tableName="visit" indexName="idx_visit_type">
+            <column name="visit_type_id"/>
+        </createIndex>
+        <createIndex tableName="visit" indexName="idx_visit_location">
+            <column name="location_id"/>
+        </createIndex>
+        <createIndex tableName="visit" indexName="idx_visit_date_started">
+            <column name="date_started"/>
+        </createIndex>
+        <createIndex tableName="visit" indexName="idx_visit_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="visit" indexName="idx_visit_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="visit_type" indexName="idx_visit_type_name"/>
+            <dropIndex tableName="visit_type" indexName="idx_visit_type_uuid"/>
+            <dropIndex tableName="visit_type" indexName="idx_visit_type_retired"/>
+            <dropIndex tableName="visit" indexName="idx_visit_patient"/>
+            <dropIndex tableName="visit" indexName="idx_visit_type"/>
+            <dropIndex tableName="visit" indexName="idx_visit_location"/>
+            <dropIndex tableName="visit" indexName="idx_visit_date_started"/>
+            <dropIndex tableName="visit" indexName="idx_visit_uuid"/>
+            <dropIndex tableName="visit" indexName="idx_visit_voided"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

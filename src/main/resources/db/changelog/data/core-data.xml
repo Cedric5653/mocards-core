@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- 
+        Core Data: Initial data required for system operation
+        
+        NOTE: Data population is handled by DataSeeder component.
+        Reason: Circular dependency between users and audit fields (creator).
+        
+        Solution: Application bootstrap process (DataSeeder.java)
+        - Runs automatically after Liquibase migrations
+        - Creates system user first to resolve circular dependency
+        - Populates all reference data (privileges, roles, types, etc.)
+        - Idempotent: checks if data exists before seeding
+        
+        See: org.burkina.carnet.sante.config.DataSeeder
+    -->
+
+    <changeSet id="core-data-placeholder" author="mocard">
+        <comment>Placeholder - Schema created successfully, data to be added separately</comment>
+        <sql>
+            -- Core data population deferred
+            SELECT 1;
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

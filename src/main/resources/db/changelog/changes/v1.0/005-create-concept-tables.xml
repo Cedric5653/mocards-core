@@ -1,0 +1,360 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         005: Concept Tables (Medical Vocabulary)
+         Tables: concept_class, concept_datatype, concept, concept_name, concept_answer
+         ============================================ -->
+
+    <!-- Changeset 005-01: Create Concept Class Table -->
+    <changeSet id="005-01-create-concept-class-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_class"/></not>
+        </preConditions>
+        
+        <comment>Create concept_class table for categorizing concepts</comment>
+        
+        <createTable tableName="concept_class">
+            <column name="concept_class_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="concept_class"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 005-02: Create Concept Datatype Table -->
+    <changeSet id="005-02-create-concept-datatype-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_datatype"/></not>
+        </preConditions>
+        
+        <comment>Create concept_datatype table for defining value types</comment>
+        
+        <createTable tableName="concept_datatype">
+            <column name="concept_datatype_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="hl7_abbreviation" type="varchar(3)"/>
+            <column name="description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="concept_datatype"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 005-03: Create Concept Table -->
+    <changeSet id="005-03-create-concept-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept"/></not>
+        </preConditions>
+        
+        <comment>Create concept table for medical terminology</comment>
+        
+        <createTable tableName="concept">
+            <column name="concept_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="short_name" type="varchar(255)"/>
+            <column name="description" type="text"/>
+            <column name="form_text" type="text"/>
+            <column name="datatype_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="class_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_set" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="concept" 
+                                baseColumnNames="datatype_id"
+                                constraintName="fk_concept_datatype"
+                                referencedTableName="concept_datatype" 
+                                referencedColumnNames="concept_datatype_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="concept" 
+                                baseColumnNames="class_id"
+                                constraintName="fk_concept_class"
+                                referencedTableName="concept_class" 
+                                referencedColumnNames="concept_class_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="concept"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 005-04: Create Concept Name Table -->
+    <changeSet id="005-04-create-concept-name-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_name"/></not>
+        </preConditions>
+        
+        <comment>Create concept_name table for multilingual concept names</comment>
+        
+        <createTable tableName="concept_name">
+            <column name="concept_name_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="concept_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="locale" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="locale_preferred" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="concept_name_type" type="varchar(50)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="concept_name" 
+                                baseColumnNames="concept_id"
+                                constraintName="fk_concept_name_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="concept_name"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 005-05: Create Concept Answer Table -->
+    <changeSet id="005-05-create-concept-answer-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_answer"/></not>
+        </preConditions>
+        
+        <comment>Create concept_answer table for coded answers</comment>
+        
+        <createTable tableName="concept_answer">
+            <column name="concept_answer_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="concept_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="answer_concept" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="answer_drug" type="int"/>
+            <column name="sort_weight" type="double"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="concept_answer" 
+                                baseColumnNames="concept_id"
+                                constraintName="fk_concept_answer_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="concept_answer" 
+                                baseColumnNames="answer_concept"
+                                constraintName="fk_concept_answer_answer"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="concept_answer"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 005-06: Create Indexes for Concept Tables -->
+    <changeSet id="005-06-create-concept-indexes" author="mocard">
+        <comment>Create performance indexes for concept tables</comment>
+        
+        <!-- Concept Class indexes -->
+        <createIndex tableName="concept_class" indexName="idx_concept_class_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="concept_class" indexName="idx_concept_class_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Concept Datatype indexes -->
+        <createIndex tableName="concept_datatype" indexName="idx_concept_datatype_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="concept_datatype" indexName="idx_concept_datatype_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Concept indexes -->
+        <createIndex tableName="concept" indexName="idx_concept_datatype">
+            <column name="datatype_id"/>
+        </createIndex>
+        <createIndex tableName="concept" indexName="idx_concept_class">
+            <column name="class_id"/>
+        </createIndex>
+        <createIndex tableName="concept" indexName="idx_concept_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="concept" indexName="idx_concept_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Concept Name indexes -->
+        <createIndex tableName="concept_name" indexName="idx_concept_name_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="concept_name" indexName="idx_concept_name_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="concept_name" indexName="idx_concept_name_locale">
+            <column name="locale"/>
+        </createIndex>
+        <createIndex tableName="concept_name" indexName="idx_concept_name_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Concept Answer indexes -->
+        <createIndex tableName="concept_answer" indexName="idx_concept_answer_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="concept_answer" indexName="idx_concept_answer_answer">
+            <column name="answer_concept"/>
+        </createIndex>
+        <createIndex tableName="concept_answer" indexName="idx_concept_answer_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="concept_class" indexName="idx_concept_class_name"/>
+            <dropIndex tableName="concept_class" indexName="idx_concept_class_uuid"/>
+            <dropIndex tableName="concept_datatype" indexName="idx_concept_datatype_name"/>
+            <dropIndex tableName="concept_datatype" indexName="idx_concept_datatype_uuid"/>
+            <dropIndex tableName="concept" indexName="idx_concept_datatype"/>
+            <dropIndex tableName="concept" indexName="idx_concept_class"/>
+            <dropIndex tableName="concept" indexName="idx_concept_uuid"/>
+            <dropIndex tableName="concept" indexName="idx_concept_retired"/>
+            <dropIndex tableName="concept_name" indexName="idx_concept_name_concept"/>
+            <dropIndex tableName="concept_name" indexName="idx_concept_name_name"/>
+            <dropIndex tableName="concept_name" indexName="idx_concept_name_locale"/>
+            <dropIndex tableName="concept_name" indexName="idx_concept_name_uuid"/>
+            <dropIndex tableName="concept_answer" indexName="idx_concept_answer_concept"/>
+            <dropIndex tableName="concept_answer" indexName="idx_concept_answer_answer"/>
+            <dropIndex tableName="concept_answer" indexName="idx_concept_answer_uuid"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

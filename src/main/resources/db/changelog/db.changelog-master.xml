@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- 
+        MOCARD Database Changelog Master File
+        Version: 1.0.0
+        Date: October 30, 2025
+        
+        Ce fichier orchestre toutes les migrations de base de données.
+        Les changesets sont organisés par version et par domaine fonctionnel.
+    -->
+
+    <!-- ========================================
+         Version 1.0 - Schema Initial
+         ======================================== -->
+    
+    <!-- Core Tables: Person, PersonName, User -->
+    <include file="db/changelog/changes/v1.0/001-create-core-tables.xml"/>
+    
+    <!-- Security Tables: Privilege, Role, UserRole -->
+    <include file="db/changelog/changes/v1.0/002-create-security-tables.xml"/>
+    
+    <!-- Patient Tables: Patient, PatientIdentifier, PatientIdentifierType -->
+    <include file="db/changelog/changes/v1.0/003-create-patient-tables.xml"/>
+    
+    <!-- Encounter Tables: Encounter, EncounterType, EncounterRole, EncounterProvider, Obs -->
+    <include file="db/changelog/changes/v1.0/004-create-encounter-tables.xml"/>
+    
+    <!-- Concept Tables: Concept, ConceptClass, ConceptDatatype, ConceptName, ConceptAnswer -->
+    <include file="db/changelog/changes/v1.0/005-create-concept-tables.xml"/>
+    
+    <!-- Form Tables: Form, Field, FieldType, FormField, FieldAnswer -->
+    <include file="db/changelog/changes/v1.0/006-create-form-tables.xml"/>
+    
+    <!-- Location Tables: Location -->
+    <include file="db/changelog/changes/v1.0/007-create-location-tables.xml"/>
+    
+    <!-- Provider Tables: Provider -->
+    <include file="db/changelog/changes/v1.0/008-create-provider-tables.xml"/>
+    
+    <!-- Order Tables: Order, DrugOrder, Drug -->
+    <include file="db/changelog/changes/v1.0/009-create-order-tables.xml"/>
+    
+    <!-- Visit Tables: Visit, VisitType -->
+    <include file="db/changelog/changes/v1.0/010-create-visit-tables.xml"/>
+    
+    <!-- Relationship Tables: Relationship, RelationshipType -->
+    <include file="db/changelog/changes/v1.0/011-create-relationship-tables.xml"/>
+    
+    <!-- Diagnosis Tables: Diagnosis, Condition -->
+    <include file="db/changelog/changes/v1.0/012-create-diagnosis-tables.xml"/>
+    
+    <!-- Attribute Tables: PersonAttributeType, PersonAttribute -->
+    <include file="db/changelog/changes/v1.0/013-create-attribute-tables.xml"/>
+    
+    <!-- Mapping Tables: ConceptMapType, ConceptMap, ConceptReferenceTerm -->
+    <include file="db/changelog/changes/v1.0/014-create-mapping-tables.xml"/>
+
+    <!-- ========================================
+         Version 1.1 - Extensions (Phase 2)
+         ======================================== -->
+    
+    <!-- Program Tables: Program, PatientProgram, ProgramWorkflow, ProgramWorkflowState -->
+    <!-- <include file="db/changelog/changes/v1.1/015-create-program-tables.xml"/> -->
+    
+    <!-- Additional Attribute Types: LocationAttributeType, ProviderAttributeType, etc. -->
+    <!-- <include file="db/changelog/changes/v1.1/016-create-additional-attributes.xml"/> -->
+
+    <!-- ========================================
+         Données Initiales
+         ======================================== -->
+    
+    <!-- Core Data: Privileges, Roles, Field Types, Concept Classes -->
+    <include file="db/changelog/data/core-data.xml" context="dev,test,production"/>
+    
+    <!-- Test Data: Sample patients, encounters (dev/test only) -->
+    <include file="db/changelog/data/test-data.xml" context="dev,test"/>
+
+</databaseChangeLog>

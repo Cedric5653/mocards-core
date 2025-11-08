@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- 
+        Core Tables: Person, PersonName, User
+        Author: MOCARD Team
+        Date: October 30, 2025
+    -->
+
+    <!-- ========================================
+         Table: person
+         Description: Informations démographiques de base
+         ======================================== -->
+    <changeSet id="001-01-create-person-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="person"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="person">
+            <column name="person_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="gender" type="varchar(50)"/>
+            <column name="birthdate" type="date"/>
+            <column name="birthdate_estimated" type="boolean" defaultValueBoolean="false"/>
+            <column name="dead" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="death_date" type="datetime"/>
+            <column name="cause_of_death" type="int"/>
+            
+            <!-- Audit Fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void Fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+            
+            <!-- UUID for external references -->
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="person"/>
+        </rollback>
+    </changeSet>
+
+    <!-- ========================================
+         Table: person_name
+         Description: Noms des personnes (multiples possibles)
+         ======================================== -->
+    <changeSet id="001-02-create-person-name-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="person_name"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="person_name">
+            <column name="person_name_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="preferred" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="person_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            
+            <!-- Name Components -->
+            <column name="prefix" type="varchar(50)"/>
+            <column name="given_name" type="varchar(50)"/>
+            <column name="middle_name" type="varchar(50)"/>
+            <column name="family_name_prefix" type="varchar(50)"/>
+            <column name="family_name" type="varchar(50)"/>
+            <column name="family_name2" type="varchar(50)"/>
+            <column name="family_name_suffix" type="varchar(50)"/>
+            <column name="degree" type="varchar(50)"/>
+            
+            <!-- Audit Fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void Fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+            
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+        
+        <!-- Foreign Key to person -->
+        <addForeignKeyConstraint
+            baseTableName="person_name"
+            baseColumnNames="person_id"
+            constraintName="fk_person_name_person"
+            referencedTableName="person"
+            referencedColumnNames="person_id"
+            onDelete="CASCADE"/>
+            
+        <rollback>
+            <dropTable tableName="person_name"/>
+        </rollback>
+    </changeSet>
+
+    <!-- ========================================
+         Table: users
+         Description: Utilisateurs du système
+         ======================================== -->
+    <changeSet id="001-03-create-users-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="users"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="users">
+            <column name="user_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="person_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="username" type="varchar(50)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="password" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="secret_question" type="varchar(255)"/>
+            <column name="secret_answer" type="varchar(255)"/>
+            
+            <!-- Audit Fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retired Fields (users are retired, not voided) -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+            
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+        
+        <!-- Foreign Key to person -->
+        <addForeignKeyConstraint
+            baseTableName="users"
+            baseColumnNames="person_id"
+            constraintName="fk_user_person"
+            referencedTableName="person"
+            referencedColumnNames="person_id"
+            onDelete="RESTRICT"/>
+            
+        <rollback>
+            <dropTable tableName="users"/>
+        </rollback>
+    </changeSet>
+
+    <!-- ========================================
+         Indexes for Performance
+         ======================================== -->
+    <changeSet id="001-04-create-indexes" author="mocard">
+        <!-- Person indexes -->
+        <createIndex tableName="person" indexName="idx_person_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <createIndex tableName="person" indexName="idx_person_gender">
+            <column name="gender"/>
+        </createIndex>
+        
+        <createIndex tableName="person" indexName="idx_person_birthdate">
+            <column name="birthdate"/>
+        </createIndex>
+        
+        <createIndex tableName="person" indexName="idx_person_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <!-- PersonName indexes -->
+        <createIndex tableName="person_name" indexName="idx_person_name_person">
+            <column name="person_id"/>
+        </createIndex>
+        
+        <createIndex tableName="person_name" indexName="idx_person_name_given">
+            <column name="given_name"/>
+        </createIndex>
+        
+        <createIndex tableName="person_name" indexName="idx_person_name_family">
+            <column name="family_name"/>
+        </createIndex>
+        
+        <createIndex tableName="person_name" indexName="idx_person_name_preferred">
+            <column name="preferred"/>
+        </createIndex>
+        
+        <!-- User indexes -->
+        <createIndex tableName="users" indexName="idx_user_username">
+            <column name="username"/>
+        </createIndex>
+        
+        <createIndex tableName="users" indexName="idx_user_person">
+            <column name="person_id"/>
+        </createIndex>
+        
+        <createIndex tableName="users" indexName="idx_user_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="person" indexName="idx_person_uuid"/>
+            <dropIndex tableName="person" indexName="idx_person_gender"/>
+            <dropIndex tableName="person" indexName="idx_person_birthdate"/>
+            <dropIndex tableName="person" indexName="idx_person_voided"/>
+            <dropIndex tableName="person_name" indexName="idx_person_name_person"/>
+            <dropIndex tableName="person_name" indexName="idx_person_name_given"/>
+            <dropIndex tableName="person_name" indexName="idx_person_name_family"/>
+            <dropIndex tableName="person_name" indexName="idx_person_name_preferred"/>
+            <dropIndex tableName="users" indexName="idx_user_username"/>
+            <dropIndex tableName="users" indexName="idx_user_person"/>
+            <dropIndex tableName="users" indexName="idx_user_retired"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

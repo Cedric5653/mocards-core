@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         007: Location Tables
+         Tables: location
+         ============================================ -->
+
+    <!-- Changeset 007-01: Create Location Table -->
+    <changeSet id="007-01-create-location-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="location"/></not>
+        </preConditions>
+        
+        <comment>Create location table for health facilities and places</comment>
+        
+        <createTable tableName="location">
+            <column name="location_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(1024)"/>
+            <column name="address1" type="varchar(255)"/>
+            <column name="address2" type="varchar(255)"/>
+            <column name="city_village" type="varchar(255)"/>
+            <column name="state_province" type="varchar(255)"/>
+            <column name="postal_code" type="varchar(50)"/>
+            <column name="country" type="varchar(50)"/>
+            <column name="latitude" type="varchar(50)"/>
+            <column name="longitude" type="varchar(50)"/>
+            <column name="parent_location_id" type="int"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <!-- Self-referential foreign key for hierarchical locations -->
+        <addForeignKeyConstraint baseTableName="location" 
+                                baseColumnNames="parent_location_id"
+                                constraintName="fk_location_parent"
+                                referencedTableName="location" 
+                                referencedColumnNames="location_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="location" constraintName="fk_location_parent"/>
+            <dropTable tableName="location"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 007-02: Create Indexes for Location -->
+    <changeSet id="007-02-create-location-indexes" author="mocard">
+        <comment>Create performance indexes for location table</comment>
+        
+        <createIndex tableName="location" indexName="idx_location_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="location" indexName="idx_location_parent">
+            <column name="parent_location_id"/>
+        </createIndex>
+        <createIndex tableName="location" indexName="idx_location_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="location" indexName="idx_location_retired">
+            <column name="retired"/>
+        </createIndex>
+        <createIndex tableName="location" indexName="idx_location_city">
+            <column name="city_village"/>
+        </createIndex>
+        <createIndex tableName="location" indexName="idx_location_country">
+            <column name="country"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="location" indexName="idx_location_name"/>
+            <dropIndex tableName="location" indexName="idx_location_parent"/>
+            <dropIndex tableName="location" indexName="idx_location_uuid"/>
+            <dropIndex tableName="location" indexName="idx_location_retired"/>
+            <dropIndex tableName="location" indexName="idx_location_city"/>
+            <dropIndex tableName="location" indexName="idx_location_country"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,108 @@
+server:
+  port: 8081
+
+# Configuration Swagger/OpenAPI
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    tags-sorter: alpha
+    operations-sorter: alpha
+    try-it-out-enabled: true
+  show-actuator: false
+
+  # JWT configuration (dev default - change for production via env vars)
+  security:
+    jwt:
+      secret: ChangeThisSecretForDevChangeMeChangeThisInProd
+      expiration: 86400000
+
+spring:
+  application:
+    name: MOCARD-Clean
+  profiles:
+    active: dev
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  # Configuration H2 pour développement (dev profile)
+  datasource:
+    url: jdbc:h2:mem:mocard;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driverClassName: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate  # ✅ CHANGED: Liquibase gère le schéma maintenant
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  
+  # ✅ Liquibase Configuration
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    contexts: dev,test
+    drop-first: false  # DANGER: true only for complete reset
+
+# Profil dev - Base de données H2
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:mocard;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driverClassName: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate  # ✅ CHANGED: Liquibase gère le schéma
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  
+  # ✅ Liquibase Configuration (dev profile)
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    contexts: dev,test
+    drop-first: false
+
+# Profil prod - Base de données MySQL
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:mysql://localhost:3306/mocard?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+    driverClassName: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate  # ✅ CHANGED: Liquibase gère le schéma
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: false
+      jpa:
+        open-in-view: false
+  
+  # ✅ Liquibase Configuration (production)
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    contexts: production
+    drop-first: false  # NEVER true in production!

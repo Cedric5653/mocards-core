@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuration Base de Données - MoCard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f5f5f5; }
+        .container { max-width: 600px; margin: 40px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c5aa0; text-align: center; margin-bottom: 30px; }
+        .form-group { margin: 20px 0; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; box-sizing: border-box; }
+        input:focus, select:focus { border-color: #2c5aa0; outline: none; }
+        .btn { background: #2c5aa0; color: white; padding: 12px 24px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; text-decoration: none; display: inline-block; margin: 10px 5px; }
+        .btn:hover { background: #1e3d6f; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #545b62; }
+        .progress { background: #e9ecef; height: 8px; border-radius: 4px; margin: 20px 0; }
+        .progress-bar { background: #2c5aa0; height: 100%; border-radius: 4px; width: 50%; }
+        .step-info { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        .db-option { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0; border: 2px solid #e9ecef; }
+        .db-option.selected { border-color: #2c5aa0; background: #e8f4fd; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗄️ Étape 2: Configuration Base de Données</h1>
+        
+        <div class="progress">
+            <div class="progress-bar"></div>
+        </div>
+        
+        <div class="step-info">
+            <strong>Étape 2 sur 4</strong> - Configuration Base de Données
+        </div>
+        
+        <form action="/installation/database" method="post" id="databaseForm">
+            <div class="form-group">
+                <label>Type de Base de Données :</label>
+                <div class="db-option selected" onclick="selectDatabase('h2')">
+                    <input type="radio" name="dbType" value="h2" checked> 
+                    <strong>H2 (Développement)</strong> - Base de données en mémoire pour les tests
+                </div>
+                <div class="db-option" onclick="selectDatabase('mysql')">
+                    <input type="radio" name="dbType" value="mysql"> 
+                    <strong>MySQL (Production)</strong> - Base de données MySQL pour la production
+                </div>
+            </div>
+            
+            <div id="mysqlConfig" style="display: none;">
+                <div class="form-group">
+                    <label for="host">Serveur :</label>
+                    <input type="text" id="host" name="host" placeholder="localhost" value="localhost" required>
+                </div>
+                <div class="form-group">
+                    <label for="port">Port :</label>
+                    <input type="text" id="port" name="port" placeholder="3306" value="3306">
+                </div>
+                <div class="form-group">
+                    <label for="dbname">Nom de la Base :</label>
+                    <input type="text" id="dbname" name="dbname" placeholder="mocard" value="mocard">
+                </div>
+                <div class="form-group">
+                    <label for="username">Utilisateur :</label>
+                    <input type="text" id="username" name="username" placeholder="root" value="root">
+                </div>
+                <div class="form-group">
+                    <label for="password">Mot de Passe :</label>
+                    <input type="password" id="password" name="password">
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button type="submit" class="btn">Continuer</button>
+                <a href="/installation/language" class="btn btn-secondary">Retour</a>
+            </div>
+        </form>
+        
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px;">
+            <p><em>Assistant d'Installation MOCARD</em></p>
+            <p style="background: #d1ecf1; padding: 10px; border-radius: 5px; margin-top: 15px; font-size: 12px; color: #0c5460; border: 1px solid #bee5eb;">
+                ℹ️ <strong>Note:</strong> La base de données MySQL sera créée avec les tables de base (users, patients, visits). Assurez-vous que MySQL est installé et en cours d'exécution.
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        function selectDatabase(type) {
+            document.querySelectorAll('.db-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+            document.querySelector('input[value="' + type + '"]').checked = true;
+            
+            if (type === 'mysql') {
+                document.getElementById('mysqlConfig').style.display = 'block';
+            } else {
+                document.getElementById('mysqlConfig').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

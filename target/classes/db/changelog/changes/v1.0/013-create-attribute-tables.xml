@@ -1,0 +1,174 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         013: Attribute Tables
+         Tables: person_attribute_type, person_attribute
+         ============================================ -->
+
+    <!-- Changeset 013-01: Create Person Attribute Type Table -->
+    <changeSet id="013-01-create-person-attribute-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="person_attribute_type"/></not>
+        </preConditions>
+        
+        <comment>Create person_attribute_type table for types of person attributes</comment>
+        
+        <createTable tableName="person_attribute_type">
+            <column name="person_attribute_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="format" type="varchar(255)"/>
+            <column name="foreign_key" type="int"/>
+            <column name="searchable" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_weight" type="double"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="person_attribute_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 013-02: Create Person Attribute Table -->
+    <changeSet id="013-02-create-person-attribute-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="person_attribute"/></not>
+        </preConditions>
+        
+        <comment>Create person_attribute table for person attributes</comment>
+        
+        <createTable tableName="person_attribute">
+            <column name="person_attribute_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="person_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="person_attribute_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="value" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="person_attribute" 
+                                baseColumnNames="person_id"
+                                constraintName="fk_person_attribute_person"
+                                referencedTableName="person" 
+                                referencedColumnNames="person_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="person_attribute" 
+                                baseColumnNames="person_attribute_type_id"
+                                constraintName="fk_person_attribute_type"
+                                referencedTableName="person_attribute_type" 
+                                referencedColumnNames="person_attribute_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="person_attribute"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 013-03: Create Indexes for Attribute Tables -->
+    <changeSet id="013-03-create-attribute-indexes" author="mocard">
+        <comment>Create performance indexes for attribute tables</comment>
+        
+        <!-- Person Attribute Type indexes -->
+        <createIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_retired">
+            <column name="retired"/>
+        </createIndex>
+        <createIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_searchable">
+            <column name="searchable"/>
+        </createIndex>
+        
+        <!-- Person Attribute indexes -->
+        <createIndex tableName="person_attribute" indexName="idx_person_attribute_person">
+            <column name="person_id"/>
+        </createIndex>
+        <createIndex tableName="person_attribute" indexName="idx_person_attribute_type">
+            <column name="person_attribute_type_id"/>
+        </createIndex>
+        <createIndex tableName="person_attribute" indexName="idx_person_attribute_value">
+            <column name="value"/>
+        </createIndex>
+        <createIndex tableName="person_attribute" indexName="idx_person_attribute_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="person_attribute" indexName="idx_person_attribute_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_name"/>
+            <dropIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_uuid"/>
+            <dropIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_retired"/>
+            <dropIndex tableName="person_attribute_type" indexName="idx_person_attribute_type_searchable"/>
+            <dropIndex tableName="person_attribute" indexName="idx_person_attribute_person"/>
+            <dropIndex tableName="person_attribute" indexName="idx_person_attribute_type"/>
+            <dropIndex tableName="person_attribute" indexName="idx_person_attribute_value"/>
+            <dropIndex tableName="person_attribute" indexName="idx_person_attribute_uuid"/>
+            <dropIndex tableName="person_attribute" indexName="idx_person_attribute_voided"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

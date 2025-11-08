@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         008: Provider Tables
+         Tables: provider
+         ============================================ -->
+
+    <!-- Changeset 008-01: Create Provider Table -->
+    <changeSet id="008-01-create-provider-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="provider"/></not>
+        </preConditions>
+        
+        <comment>Create provider table for healthcare providers</comment>
+        
+        <createTable tableName="provider">
+            <column name="provider_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="person_id" type="int"/>
+            <column name="name" type="varchar(255)"/>
+            <column name="identifier" type="varchar(255)">
+                <constraints unique="true"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="provider" 
+                                baseColumnNames="person_id"
+                                constraintName="fk_provider_person"
+                                referencedTableName="person" 
+                                referencedColumnNames="person_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="provider" constraintName="fk_provider_person"/>
+            <dropTable tableName="provider"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 008-02: Create Indexes for Provider -->
+    <changeSet id="008-02-create-provider-indexes" author="mocard">
+        <comment>Create performance indexes for provider table</comment>
+        
+        <createIndex tableName="provider" indexName="idx_provider_person">
+            <column name="person_id"/>
+        </createIndex>
+        <createIndex tableName="provider" indexName="idx_provider_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="provider" indexName="idx_provider_identifier">
+            <column name="identifier"/>
+        </createIndex>
+        <createIndex tableName="provider" indexName="idx_provider_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="provider" indexName="idx_provider_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="provider" indexName="idx_provider_person"/>
+            <dropIndex tableName="provider" indexName="idx_provider_name"/>
+            <dropIndex tableName="provider" indexName="idx_provider_identifier"/>
+            <dropIndex tableName="provider" indexName="idx_provider_uuid"/>
+            <dropIndex tableName="provider" indexName="idx_provider_retired"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

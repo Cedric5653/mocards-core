@@ -1,0 +1,252 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         003: Patient Tables
+         Tables: patient, patient_identifier_type, patient_identifier
+         ============================================ -->
+
+    <!-- Changeset 003-01: Create Patient Table -->
+    <changeSet id="003-01-create-patient-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="patient"/></not>
+        </preConditions>
+        
+        <comment>Create patient table extending person</comment>
+        
+        <createTable tableName="patient">
+            <column name="patient_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="person_id" type="int">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="patient" 
+                                baseColumnNames="person_id"
+                                constraintName="fk_patient_person"
+                                referencedTableName="person" 
+                                referencedColumnNames="person_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="patient"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 003-02: Create Patient Identifier Type Table -->
+    <changeSet id="003-02-create-patient-identifier-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="patient_identifier_type"/></not>
+        </preConditions>
+        
+        <comment>Create patient_identifier_type table for identifier types</comment>
+        
+        <createTable tableName="patient_identifier_type">
+            <column name="patient_identifier_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="format" type="varchar(255)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="required" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="format_description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="patient_identifier_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 003-03: Create Patient Identifier Table -->
+    <changeSet id="003-03-create-patient-identifier-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="patient_identifier"/></not>
+        </preConditions>
+        
+        <comment>Create patient_identifier table for patient identifiers</comment>
+        
+        <createTable tableName="patient_identifier">
+            <column name="patient_identifier_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="patient_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="identifier" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="identifier_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="location_id" type="int"/>
+            <column name="preferred" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="patient_identifier" 
+                                baseColumnNames="patient_id"
+                                constraintName="fk_patient_identifier_patient"
+                                referencedTableName="patient" 
+                                referencedColumnNames="patient_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="patient_identifier" 
+                                baseColumnNames="identifier_type_id"
+                                constraintName="fk_patient_identifier_type"
+                                referencedTableName="patient_identifier_type" 
+                                referencedColumnNames="patient_identifier_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="patient_identifier"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 003-04: Create Indexes for Patient Tables -->
+    <changeSet id="003-04-create-patient-indexes" author="mocard">
+        <comment>Create performance indexes for patient tables</comment>
+        
+        <!-- Patient indexes -->
+        <createIndex tableName="patient" indexName="idx_patient_person">
+            <column name="person_id"/>
+        </createIndex>
+        
+        <createIndex tableName="patient" indexName="idx_patient_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <createIndex tableName="patient" indexName="idx_patient_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <!-- Patient Identifier Type indexes -->
+        <createIndex tableName="patient_identifier_type" indexName="idx_patient_identifier_type_name">
+            <column name="name"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier_type" indexName="idx_patient_identifier_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier_type" indexName="idx_patient_identifier_type_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Patient Identifier indexes -->
+        <createIndex tableName="patient_identifier" indexName="idx_patient_identifier_patient">
+            <column name="patient_id"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier" indexName="idx_patient_identifier_identifier">
+            <column name="identifier"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier" indexName="idx_patient_identifier_type">
+            <column name="identifier_type_id"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier" indexName="idx_patient_identifier_preferred">
+            <column name="preferred"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier" indexName="idx_patient_identifier_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <createIndex tableName="patient_identifier" indexName="idx_patient_identifier_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="patient" indexName="idx_patient_person"/>
+            <dropIndex tableName="patient" indexName="idx_patient_uuid"/>
+            <dropIndex tableName="patient" indexName="idx_patient_voided"/>
+            <dropIndex tableName="patient_identifier_type" indexName="idx_patient_identifier_type_name"/>
+            <dropIndex tableName="patient_identifier_type" indexName="idx_patient_identifier_type_uuid"/>
+            <dropIndex tableName="patient_identifier_type" indexName="idx_patient_identifier_type_retired"/>
+            <dropIndex tableName="patient_identifier" indexName="idx_patient_identifier_patient"/>
+            <dropIndex tableName="patient_identifier" indexName="idx_patient_identifier_identifier"/>
+            <dropIndex tableName="patient_identifier" indexName="idx_patient_identifier_type"/>
+            <dropIndex tableName="patient_identifier" indexName="idx_patient_identifier_preferred"/>
+            <dropIndex tableName="patient_identifier" indexName="idx_patient_identifier_uuid"/>
+            <dropIndex tableName="patient_identifier" indexName="idx_patient_identifier_voided"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

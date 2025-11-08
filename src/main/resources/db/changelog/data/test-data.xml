@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- 
+        Test Data: Sample data for development and testing
+        This data is only loaded in dev and test environments
+        
+        TODO: Add sample patients, encounters, etc.
+    -->
+
+    <!-- Placeholder - To be implemented -->
+    <changeSet id="test-data-placeholder" author="mocard">
+        <comment>Placeholder for test data - to be populated</comment>
+        <sql>
+            -- Test data will be added here
+            SELECT 1;
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

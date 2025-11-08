@@ -1,0 +1,182 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         011: Relationship Tables
+         Tables: relationship_type, relationship
+         ============================================ -->
+
+    <!-- Changeset 011-01: Create Relationship Type Table -->
+    <changeSet id="011-01-create-relationship-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="relationship_type"/></not>
+        </preConditions>
+        
+        <comment>Create relationship_type table for types of person relationships</comment>
+        
+        <createTable tableName="relationship_type">
+            <column name="relationship_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="a_is_to_b" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="b_is_to_a" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="preferred" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="weight" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(1024)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="relationship_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 011-02: Create Relationship Table -->
+    <changeSet id="011-02-create-relationship-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="relationship"/></not>
+        </preConditions>
+        
+        <comment>Create relationship table for person relationships</comment>
+        
+        <createTable tableName="relationship">
+            <column name="relationship_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="person_a" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="relationship_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="person_b" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="start_date" type="datetime"/>
+            <column name="end_date" type="datetime"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="relationship" 
+                                baseColumnNames="person_a"
+                                constraintName="fk_relationship_person_a"
+                                referencedTableName="person" 
+                                referencedColumnNames="person_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="relationship" 
+                                baseColumnNames="person_b"
+                                constraintName="fk_relationship_person_b"
+                                referencedTableName="person" 
+                                referencedColumnNames="person_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="relationship" 
+                                baseColumnNames="relationship_type_id"
+                                constraintName="fk_relationship_type"
+                                referencedTableName="relationship_type" 
+                                referencedColumnNames="relationship_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="relationship"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 011-03: Create Indexes for Relationship Tables -->
+    <changeSet id="011-03-create-relationship-indexes" author="mocard">
+        <comment>Create performance indexes for relationship tables</comment>
+        
+        <!-- Relationship Type indexes -->
+        <createIndex tableName="relationship_type" indexName="idx_relationship_type_a_is_to_b">
+            <column name="a_is_to_b"/>
+        </createIndex>
+        <createIndex tableName="relationship_type" indexName="idx_relationship_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="relationship_type" indexName="idx_relationship_type_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Relationship indexes -->
+        <createIndex tableName="relationship" indexName="idx_relationship_person_a">
+            <column name="person_a"/>
+        </createIndex>
+        <createIndex tableName="relationship" indexName="idx_relationship_person_b">
+            <column name="person_b"/>
+        </createIndex>
+        <createIndex tableName="relationship" indexName="idx_relationship_type">
+            <column name="relationship_type_id"/>
+        </createIndex>
+        <createIndex tableName="relationship" indexName="idx_relationship_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="relationship" indexName="idx_relationship_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="relationship_type" indexName="idx_relationship_type_a_is_to_b"/>
+            <dropIndex tableName="relationship_type" indexName="idx_relationship_type_uuid"/>
+            <dropIndex tableName="relationship_type" indexName="idx_relationship_type_retired"/>
+            <dropIndex tableName="relationship" indexName="idx_relationship_person_a"/>
+            <dropIndex tableName="relationship" indexName="idx_relationship_person_b"/>
+            <dropIndex tableName="relationship" indexName="idx_relationship_type"/>
+            <dropIndex tableName="relationship" indexName="idx_relationship_uuid"/>
+            <dropIndex tableName="relationship" indexName="idx_relationship_voided"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

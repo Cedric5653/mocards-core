@@ -1,0 +1,390 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         006: Form Tables
+         Tables: field_type, form, field, form_field, field_answer
+         ============================================ -->
+
+    <!-- Changeset 006-01: Create Field Type Table -->
+    <changeSet id="006-01-create-field-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="field_type"/></not>
+        </preConditions>
+        
+        <comment>Create field_type table for form field types</comment>
+        
+        <createTable tableName="field_type">
+            <column name="field_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="is_set" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="field_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 006-02: Create Form Table -->
+    <changeSet id="006-02-create-form-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="form"/></not>
+        </preConditions>
+        
+        <comment>Create form table for data collection forms</comment>
+        
+        <createTable tableName="form">
+            <column name="form_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="build" type="int"/>
+            <column name="published" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="encounter_type_id" type="int"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="form" 
+                                baseColumnNames="encounter_type_id"
+                                constraintName="fk_form_encounter_type"
+                                referencedTableName="encounter_type" 
+                                referencedColumnNames="encounter_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="form"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 006-03: Create Field Table -->
+    <changeSet id="006-03-create-field-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="field"/></not>
+        </preConditions>
+        
+        <comment>Create field table for form fields</comment>
+        
+        <createTable tableName="field">
+            <column name="field_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="field_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="concept_id" type="int"/>
+            <column name="table_name" type="varchar(50)"/>
+            <column name="attribute_name" type="varchar(50)"/>
+            <column name="default_value" type="text"/>
+            <column name="select_multiple" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="field" 
+                                baseColumnNames="field_type_id"
+                                constraintName="fk_field_field_type"
+                                referencedTableName="field_type" 
+                                referencedColumnNames="field_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="field" 
+                                baseColumnNames="concept_id"
+                                constraintName="fk_field_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="field"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 006-04: Create Form Field Table -->
+    <changeSet id="006-04-create-form-field-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="form_field"/></not>
+        </preConditions>
+        
+        <comment>Create form_field junction table</comment>
+        
+        <createTable tableName="form_field">
+            <column name="form_field_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="form_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="field_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="field_number" type="int"/>
+            <column name="field_part" type="varchar(5)"/>
+            <column name="page_number" type="int"/>
+            <column name="parent_form_field_id" type="int"/>
+            <column name="min_occurs" type="int"/>
+            <column name="max_occurs" type="int"/>
+            <column name="required" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sort_weight" type="double"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="form_field" 
+                                baseColumnNames="form_id"
+                                constraintName="fk_form_field_form"
+                                referencedTableName="form" 
+                                referencedColumnNames="form_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="form_field" 
+                                baseColumnNames="field_id"
+                                constraintName="fk_form_field_field"
+                                referencedTableName="field" 
+                                referencedColumnNames="field_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="form_field" 
+                                baseColumnNames="parent_form_field_id"
+                                constraintName="fk_form_field_parent"
+                                referencedTableName="form_field" 
+                                referencedColumnNames="form_field_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="form_field"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 006-05: Create Field Answer Table -->
+    <changeSet id="006-05-create-field-answer-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="field_answer"/></not>
+        </preConditions>
+        
+        <comment>Create field_answer table for field answer options</comment>
+        
+        <createTable tableName="field_answer">
+            <column name="field_answer_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="field_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="answer_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="field_answer" 
+                                baseColumnNames="field_id"
+                                constraintName="fk_field_answer_field"
+                                referencedTableName="field" 
+                                referencedColumnNames="field_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="field_answer" 
+                                baseColumnNames="answer_id"
+                                constraintName="fk_field_answer_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="field_answer"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 006-06: Create Indexes for Form Tables -->
+    <changeSet id="006-06-create-form-indexes" author="mocard">
+        <comment>Create performance indexes for form tables</comment>
+        
+        <!-- Field Type indexes -->
+        <createIndex tableName="field_type" indexName="idx_field_type_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="field_type" indexName="idx_field_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Form indexes -->
+        <createIndex tableName="form" indexName="idx_form_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="form" indexName="idx_form_published">
+            <column name="published"/>
+        </createIndex>
+        <createIndex tableName="form" indexName="idx_form_encounter_type">
+            <column name="encounter_type_id"/>
+        </createIndex>
+        <createIndex tableName="form" indexName="idx_form_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="form" indexName="idx_form_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Field indexes -->
+        <createIndex tableName="field" indexName="idx_field_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="field" indexName="idx_field_type">
+            <column name="field_type_id"/>
+        </createIndex>
+        <createIndex tableName="field" indexName="idx_field_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="field" indexName="idx_field_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Form Field indexes -->
+        <createIndex tableName="form_field" indexName="idx_form_field_form">
+            <column name="form_id"/>
+        </createIndex>
+        <createIndex tableName="form_field" indexName="idx_form_field_field">
+            <column name="field_id"/>
+        </createIndex>
+        <createIndex tableName="form_field" indexName="idx_form_field_parent">
+            <column name="parent_form_field_id"/>
+        </createIndex>
+        <createIndex tableName="form_field" indexName="idx_form_field_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Field Answer indexes -->
+        <createIndex tableName="field_answer" indexName="idx_field_answer_field">
+            <column name="field_id"/>
+        </createIndex>
+        <createIndex tableName="field_answer" indexName="idx_field_answer_answer">
+            <column name="answer_id"/>
+        </createIndex>
+        <createIndex tableName="field_answer" indexName="idx_field_answer_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="field_type" indexName="idx_field_type_name"/>
+            <dropIndex tableName="field_type" indexName="idx_field_type_uuid"/>
+            <dropIndex tableName="form" indexName="idx_form_name"/>
+            <dropIndex tableName="form" indexName="idx_form_published"/>
+            <dropIndex tableName="form" indexName="idx_form_encounter_type"/>
+            <dropIndex tableName="form" indexName="idx_form_uuid"/>
+            <dropIndex tableName="form" indexName="idx_form_retired"/>
+            <dropIndex tableName="field" indexName="idx_field_name"/>
+            <dropIndex tableName="field" indexName="idx_field_type"/>
+            <dropIndex tableName="field" indexName="idx_field_concept"/>
+            <dropIndex tableName="field" indexName="idx_field_uuid"/>
+            <dropIndex tableName="form_field" indexName="idx_form_field_form"/>
+            <dropIndex tableName="form_field" indexName="idx_form_field_field"/>
+            <dropIndex tableName="form_field" indexName="idx_form_field_parent"/>
+            <dropIndex tableName="form_field" indexName="idx_form_field_uuid"/>
+            <dropIndex tableName="field_answer" indexName="idx_field_answer_field"/>
+            <dropIndex tableName="field_answer" indexName="idx_field_answer_answer"/>
+            <dropIndex tableName="field_answer" indexName="idx_field_answer_uuid"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

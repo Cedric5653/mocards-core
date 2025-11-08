@@ -1,0 +1,427 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         009: Order and Drug Tables
+         Tables: order_type, orders, drug, drug_order
+         ============================================ -->
+
+    <!-- Changeset 009-01: Create Order Type Table -->
+    <changeSet id="009-01-create-order-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="order_type"/></not>
+        </preConditions>
+        
+        <comment>Create order_type table for types of orders</comment>
+        
+        <createTable tableName="order_type">
+            <column name="order_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(1024)"/>
+            <column name="java_class_name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="order_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 009-02: Create Orders Table -->
+    <changeSet id="009-02-create-orders-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="orders"/></not>
+        </preConditions>
+        
+        <comment>Create orders table for medical orders</comment>
+        
+        <createTable tableName="orders">
+            <column name="order_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="order_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="patient_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="encounter_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="orderer" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="concept_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="instructions" type="text"/>
+            <column name="date_activated" type="datetime">
+                <constraints nullable="false"/>
+            </column>
+            <column name="auto_expire_date" type="datetime"/>
+            <column name="date_stopped" type="datetime"/>
+            <column name="order_reason" type="int"/>
+            <column name="order_reason_non_coded" type="varchar(255)"/>
+            <column name="urgency" type="varchar(50)" defaultValue="ROUTINE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="order_number" type="varchar(50)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="previous_order_id" type="int"/>
+            <column name="order_action" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="comment_to_fulfiller" type="text"/>
+            <column name="care_setting" type="int"/>
+            <column name="scheduled_date" type="datetime"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="order_type_id"
+                                constraintName="fk_orders_order_type"
+                                referencedTableName="order_type" 
+                                referencedColumnNames="order_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="patient_id"
+                                constraintName="fk_orders_patient"
+                                referencedTableName="patient" 
+                                referencedColumnNames="patient_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="encounter_id"
+                                constraintName="fk_orders_encounter"
+                                referencedTableName="encounter" 
+                                referencedColumnNames="encounter_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="orderer"
+                                constraintName="fk_orders_provider"
+                                referencedTableName="provider" 
+                                referencedColumnNames="provider_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="concept_id"
+                                constraintName="fk_orders_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="order_reason"
+                                constraintName="fk_orders_order_reason"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="orders" 
+                                baseColumnNames="previous_order_id"
+                                constraintName="fk_orders_previous_order"
+                                referencedTableName="orders" 
+                                referencedColumnNames="order_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="orders"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 009-03: Create Drug Table -->
+    <changeSet id="009-03-create-drug-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="drug"/></not>
+        </preConditions>
+        
+        <comment>Create drug table for medications</comment>
+        
+        <createTable tableName="drug">
+            <column name="drug_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="concept_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)"/>
+            <column name="combination" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dosage_form_id" type="int"/>
+            <column name="dose_strength" type="double"/>
+            <column name="maximum_daily_dose" type="double"/>
+            <column name="minimum_daily_dose" type="double"/>
+            <column name="route_id" type="int"/>
+            <column name="units" type="varchar(50)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="drug" 
+                                baseColumnNames="concept_id"
+                                constraintName="fk_drug_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug" 
+                                baseColumnNames="dosage_form_id"
+                                constraintName="fk_drug_dosage_form"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug" 
+                                baseColumnNames="route_id"
+                                constraintName="fk_drug_route"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="drug"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 009-04: Create Drug Order Table -->
+    <changeSet id="009-04-create-drug-order-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="drug_order"/></not>
+        </preConditions>
+        
+        <comment>Create drug_order table for medication orders</comment>
+        
+        <createTable tableName="drug_order">
+            <column name="order_id" type="int">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="drug_inventory_id" type="int"/>
+            <column name="dose" type="double"/>
+            <column name="dose_units_id" type="int"/>
+            <column name="frequency_id" type="int"/>
+            <column name="as_needed" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="dosing_instructions" type="text"/>
+            <column name="duration" type="int"/>
+            <column name="duration_units_id" type="int"/>
+            <column name="route_id" type="int"/>
+            <column name="quantity" type="double"/>
+            <column name="quantity_units_id" type="int"/>
+            <column name="num_refills" type="int"/>
+            <column name="dosing_type" type="varchar(255)"/>
+            <column name="drug_non_coded" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="order_id"
+                                constraintName="fk_drug_order_order"
+                                referencedTableName="orders" 
+                                referencedColumnNames="order_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="drug_inventory_id"
+                                constraintName="fk_drug_order_drug"
+                                referencedTableName="drug" 
+                                referencedColumnNames="drug_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="dose_units_id"
+                                constraintName="fk_drug_order_dose_units"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="frequency_id"
+                                constraintName="fk_drug_order_frequency"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="duration_units_id"
+                                constraintName="fk_drug_order_duration_units"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="route_id"
+                                constraintName="fk_drug_order_route"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="drug_order" 
+                                baseColumnNames="quantity_units_id"
+                                constraintName="fk_drug_order_quantity_units"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="drug_order"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 009-05: Create Indexes for Order Tables -->
+    <changeSet id="009-05-create-order-indexes" author="mocard">
+        <comment>Create performance indexes for order tables</comment>
+        
+        <!-- Order Type indexes -->
+        <createIndex tableName="order_type" indexName="idx_order_type_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="order_type" indexName="idx_order_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Orders indexes -->
+        <createIndex tableName="orders" indexName="idx_orders_patient">
+            <column name="patient_id"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_encounter">
+            <column name="encounter_id"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_type">
+            <column name="order_type_id"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_orderer">
+            <column name="orderer"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_date_activated">
+            <column name="date_activated"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_voided">
+            <column name="voided"/>
+        </createIndex>
+        <createIndex tableName="orders" indexName="idx_orders_number">
+            <column name="order_number"/>
+        </createIndex>
+        
+        <!-- Drug indexes -->
+        <createIndex tableName="drug" indexName="idx_drug_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="drug" indexName="idx_drug_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="drug" indexName="idx_drug_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="drug" indexName="idx_drug_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Drug Order indexes -->
+        <createIndex tableName="drug_order" indexName="idx_drug_order_drug">
+            <column name="drug_inventory_id"/>
+        </createIndex>
+        <createIndex tableName="drug_order" indexName="idx_drug_order_frequency">
+            <column name="frequency_id"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="order_type" indexName="idx_order_type_name"/>
+            <dropIndex tableName="order_type" indexName="idx_order_type_uuid"/>
+            <dropIndex tableName="orders" indexName="idx_orders_patient"/>
+            <dropIndex tableName="orders" indexName="idx_orders_encounter"/>
+            <dropIndex tableName="orders" indexName="idx_orders_type"/>
+            <dropIndex tableName="orders" indexName="idx_orders_concept"/>
+            <dropIndex tableName="orders" indexName="idx_orders_orderer"/>
+            <dropIndex tableName="orders" indexName="idx_orders_date_activated"/>
+            <dropIndex tableName="orders" indexName="idx_orders_uuid"/>
+            <dropIndex tableName="orders" indexName="idx_orders_voided"/>
+            <dropIndex tableName="orders" indexName="idx_orders_number"/>
+            <dropIndex tableName="drug" indexName="idx_drug_concept"/>
+            <dropIndex tableName="drug" indexName="idx_drug_name"/>
+            <dropIndex tableName="drug" indexName="idx_drug_uuid"/>
+            <dropIndex tableName="drug" indexName="idx_drug_retired"/>
+            <dropIndex tableName="drug_order" indexName="idx_drug_order_drug"/>
+            <dropIndex tableName="drug_order" indexName="idx_drug_order_frequency"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

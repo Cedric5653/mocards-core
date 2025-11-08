@@ -1,0 +1,419 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         004: Encounter & Observation Tables
+         Tables: encounter_type, encounter_role, encounter, encounter_provider, obs
+         ============================================ -->
+
+    <!-- Changeset 004-01: Create Encounter Type Table -->
+    <changeSet id="004-01-create-encounter-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="encounter_type"/></not>
+        </preConditions>
+        
+        <comment>Create encounter_type table for classifying encounters</comment>
+        
+        <createTable tableName="encounter_type">
+            <column name="encounter_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="encounter_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 004-02: Create Encounter Role Table -->
+    <changeSet id="004-02-create-encounter-role-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="encounter_role"/></not>
+        </preConditions>
+        
+        <comment>Create encounter_role table for provider roles in encounters</comment>
+        
+        <createTable tableName="encounter_role">
+            <column name="encounter_role_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="encounter_role"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 004-03: Create Encounter Table -->
+    <changeSet id="004-03-create-encounter-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="encounter"/></not>
+        </preConditions>
+        
+        <comment>Create encounter table for patient interactions</comment>
+        
+        <createTable tableName="encounter">
+            <column name="encounter_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="encounter_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="patient_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="location_id" type="int"/>
+            <column name="form_id" type="int"/>
+            <column name="encounter_datetime" type="datetime">
+                <constraints nullable="false"/>
+            </column>
+            <column name="visit_id" type="int"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="encounter" 
+                                baseColumnNames="encounter_type_id"
+                                constraintName="fk_encounter_type"
+                                referencedTableName="encounter_type" 
+                                referencedColumnNames="encounter_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="encounter" 
+                                baseColumnNames="patient_id"
+                                constraintName="fk_encounter_patient"
+                                referencedTableName="patient" 
+                                referencedColumnNames="patient_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="encounter"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 004-04: Create Encounter Provider Table -->
+    <changeSet id="004-04-create-encounter-provider-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="encounter_provider"/></not>
+        </preConditions>
+        
+        <comment>Create encounter_provider junction table</comment>
+        
+        <createTable tableName="encounter_provider">
+            <column name="encounter_provider_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="encounter_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="provider_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="encounter_role_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="encounter_provider" 
+                                baseColumnNames="encounter_id"
+                                constraintName="fk_encounter_provider_encounter"
+                                referencedTableName="encounter" 
+                                referencedColumnNames="encounter_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="encounter_provider" 
+                                baseColumnNames="encounter_role_id"
+                                constraintName="fk_encounter_provider_role"
+                                referencedTableName="encounter_role" 
+                                referencedColumnNames="encounter_role_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="encounter_provider"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 004-05: Create Obs (Observation) Table -->
+    <changeSet id="004-05-create-obs-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="obs"/></not>
+        </preConditions>
+        
+        <comment>Create obs table for clinical observations</comment>
+        
+        <createTable tableName="obs">
+            <column name="obs_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="person_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="concept_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="encounter_id" type="int"/>
+            <column name="order_id" type="int"/>
+            <column name="obs_datetime" type="datetime">
+                <constraints nullable="false"/>
+            </column>
+            <column name="location_id" type="int"/>
+            <column name="obs_group_id" type="int"/>
+            <column name="accession_number" type="varchar(255)"/>
+            
+            <!-- Value fields (polymorphic) -->
+            <column name="value_coded" type="int"/>
+            <column name="value_coded_name_id" type="int"/>
+            <column name="value_drug" type="int"/>
+            <column name="value_datetime" type="datetime"/>
+            <column name="value_numeric" type="double"/>
+            <column name="value_modifier" type="varchar(2)"/>
+            <column name="value_text" type="text"/>
+            <column name="value_complex" type="varchar(1000)"/>
+            
+            <column name="comments" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="obs" 
+                                baseColumnNames="person_id"
+                                constraintName="fk_obs_person"
+                                referencedTableName="person" 
+                                referencedColumnNames="person_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="obs" 
+                                baseColumnNames="encounter_id"
+                                constraintName="fk_obs_encounter"
+                                referencedTableName="encounter" 
+                                referencedColumnNames="encounter_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="obs" 
+                                baseColumnNames="obs_group_id"
+                                constraintName="fk_obs_obs_group"
+                                referencedTableName="obs" 
+                                referencedColumnNames="obs_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="obs"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 004-06: Create Indexes for Encounter Tables -->
+    <changeSet id="004-06-create-encounter-indexes" author="mocard">
+        <comment>Create performance indexes for encounter tables</comment>
+        
+        <!-- Encounter Type indexes -->
+        <createIndex tableName="encounter_type" indexName="idx_encounter_type_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="encounter_type" indexName="idx_encounter_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Encounter Role indexes -->
+        <createIndex tableName="encounter_role" indexName="idx_encounter_role_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="encounter_role" indexName="idx_encounter_role_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Encounter indexes -->
+        <createIndex tableName="encounter" indexName="idx_encounter_patient">
+            <column name="patient_id"/>
+        </createIndex>
+        <createIndex tableName="encounter" indexName="idx_encounter_type">
+            <column name="encounter_type_id"/>
+        </createIndex>
+        <createIndex tableName="encounter" indexName="idx_encounter_datetime">
+            <column name="encounter_datetime"/>
+        </createIndex>
+        <createIndex tableName="encounter" indexName="idx_encounter_location">
+            <column name="location_id"/>
+        </createIndex>
+        <createIndex tableName="encounter" indexName="idx_encounter_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="encounter" indexName="idx_encounter_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <!-- Encounter Provider indexes -->
+        <createIndex tableName="encounter_provider" indexName="idx_encounter_provider_encounter">
+            <column name="encounter_id"/>
+        </createIndex>
+        <createIndex tableName="encounter_provider" indexName="idx_encounter_provider_provider">
+            <column name="provider_id"/>
+        </createIndex>
+        <createIndex tableName="encounter_provider" indexName="idx_encounter_provider_role">
+            <column name="encounter_role_id"/>
+        </createIndex>
+        
+        <!-- Obs indexes -->
+        <createIndex tableName="obs" indexName="idx_obs_person">
+            <column name="person_id"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_encounter">
+            <column name="encounter_id"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_datetime">
+            <column name="obs_datetime"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_group">
+            <column name="obs_group_id"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_value_coded">
+            <column name="value_coded"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="obs" indexName="idx_obs_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="encounter_type" indexName="idx_encounter_type_name"/>
+            <dropIndex tableName="encounter_type" indexName="idx_encounter_type_uuid"/>
+            <dropIndex tableName="encounter_role" indexName="idx_encounter_role_name"/>
+            <dropIndex tableName="encounter_role" indexName="idx_encounter_role_uuid"/>
+            <dropIndex tableName="encounter" indexName="idx_encounter_patient"/>
+            <dropIndex tableName="encounter" indexName="idx_encounter_type"/>
+            <dropIndex tableName="encounter" indexName="idx_encounter_datetime"/>
+            <dropIndex tableName="encounter" indexName="idx_encounter_location"/>
+            <dropIndex tableName="encounter" indexName="idx_encounter_uuid"/>
+            <dropIndex tableName="encounter" indexName="idx_encounter_voided"/>
+            <dropIndex tableName="encounter_provider" indexName="idx_encounter_provider_encounter"/>
+            <dropIndex tableName="encounter_provider" indexName="idx_encounter_provider_provider"/>
+            <dropIndex tableName="encounter_provider" indexName="idx_encounter_provider_role"/>
+            <dropIndex tableName="obs" indexName="idx_obs_person"/>
+            <dropIndex tableName="obs" indexName="idx_obs_concept"/>
+            <dropIndex tableName="obs" indexName="idx_obs_encounter"/>
+            <dropIndex tableName="obs" indexName="idx_obs_datetime"/>
+            <dropIndex tableName="obs" indexName="idx_obs_group"/>
+            <dropIndex tableName="obs" indexName="idx_obs_value_coded"/>
+            <dropIndex tableName="obs" indexName="idx_obs_uuid"/>
+            <dropIndex tableName="obs" indexName="idx_obs_voided"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         002: Security Tables
+         Tables: privilege, role, user_role
+         ============================================ -->
+
+    <!-- Changeset 002-01: Create Privilege Table -->
+    <changeSet id="002-01-create-privilege-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="privilege"/></not>
+        </preConditions>
+        
+        <comment>Create privilege table for security permissions</comment>
+        
+        <createTable tableName="privilege">
+            <column name="privilege_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="privilege" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="privilege"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 002-02: Create Role Table -->
+    <changeSet id="002-02-create-role-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="role"/></not>
+        </preConditions>
+        
+        <comment>Create role table for grouping privileges</comment>
+        
+        <createTable tableName="role">
+            <column name="role_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="role" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="varchar(500)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="role"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 002-03: Create Role-Privilege Association Table -->
+    <changeSet id="002-03-create-role-privilege-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="role_privilege"/></not>
+        </preConditions>
+        
+        <comment>Create role_privilege junction table</comment>
+        
+        <createTable tableName="role_privilege">
+            <column name="role_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="privilege_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addPrimaryKey tableName="role_privilege" 
+                      columnNames="role_id,privilege_id" 
+                      constraintName="pk_role_privilege"/>
+        
+        <addForeignKeyConstraint baseTableName="role_privilege" 
+                                baseColumnNames="role_id"
+                                constraintName="fk_role_privilege_role"
+                                referencedTableName="role" 
+                                referencedColumnNames="role_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="role_privilege" 
+                                baseColumnNames="privilege_id"
+                                constraintName="fk_role_privilege_privilege"
+                                referencedTableName="privilege" 
+                                referencedColumnNames="privilege_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="role_privilege"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 002-04: Create User-Role Association Table -->
+    <changeSet id="002-04-create-user-role-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="user_role"/></not>
+        </preConditions>
+        
+        <comment>Create user_role junction table</comment>
+        
+        <createTable tableName="user_role">
+            <column name="user_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="role_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addPrimaryKey tableName="user_role" 
+                      columnNames="user_id,role_id" 
+                      constraintName="pk_user_role"/>
+        
+        <addForeignKeyConstraint baseTableName="user_role" 
+                                baseColumnNames="user_id"
+                                constraintName="fk_user_role_user"
+                                referencedTableName="users" 
+                                referencedColumnNames="user_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="user_role" 
+                                baseColumnNames="role_id"
+                                constraintName="fk_user_role_role"
+                                referencedTableName="role" 
+                                referencedColumnNames="role_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="user_role"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 002-05: Create Indexes for Security Tables -->
+    <changeSet id="002-05-create-security-indexes" author="mocard">
+        <comment>Create performance indexes for security tables</comment>
+        
+        <!-- Privilege indexes -->
+        <createIndex tableName="privilege" indexName="idx_privilege_name">
+            <column name="privilege"/>
+        </createIndex>
+        
+        <createIndex tableName="privilege" indexName="idx_privilege_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <createIndex tableName="privilege" indexName="idx_privilege_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Role indexes -->
+        <createIndex tableName="role" indexName="idx_role_name">
+            <column name="role"/>
+        </createIndex>
+        
+        <createIndex tableName="role" indexName="idx_role_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <createIndex tableName="role" indexName="idx_role_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Junction table indexes -->
+        <createIndex tableName="role_privilege" indexName="idx_role_privilege_role">
+            <column name="role_id"/>
+        </createIndex>
+        
+        <createIndex tableName="role_privilege" indexName="idx_role_privilege_privilege">
+            <column name="privilege_id"/>
+        </createIndex>
+        
+        <createIndex tableName="user_role" indexName="idx_user_role_user">
+            <column name="user_id"/>
+        </createIndex>
+        
+        <createIndex tableName="user_role" indexName="idx_user_role_role">
+            <column name="role_id"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="privilege" indexName="idx_privilege_name"/>
+            <dropIndex tableName="privilege" indexName="idx_privilege_uuid"/>
+            <dropIndex tableName="privilege" indexName="idx_privilege_retired"/>
+            <dropIndex tableName="role" indexName="idx_role_name"/>
+            <dropIndex tableName="role" indexName="idx_role_uuid"/>
+            <dropIndex tableName="role" indexName="idx_role_retired"/>
+            <dropIndex tableName="role_privilege" indexName="idx_role_privilege_role"/>
+            <dropIndex tableName="role_privilege" indexName="idx_role_privilege_privilege"/>
+            <dropIndex tableName="user_role" indexName="idx_user_role_user"/>
+            <dropIndex tableName="user_role" indexName="idx_user_role_role"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

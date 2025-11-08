@@ -1,0 +1,11 @@
+org\burkina\carnet\sante\service\RoleServiceTest.class
+org\burkina\carnet\sante\service\FormServiceIntegrationTest.class
+org\burkina\carnet\sante\service\EncounterFormWorkflowTest.class
+org\burkina\carnet\sante\validation\validators\PatientValidatorTest.class
+org\burkina\carnet\sante\service\ConceptMappingIntegrationTest.class
+org\burkina\carnet\sante\service\PrivilegeServiceTest.class
+org\burkina\carnet\sante\service\ConceptMapTypeServiceTest.class
+org\burkina\carnet\sante\validation\ValidationIntegrationTest.class
+org\burkina\carnet\sante\config\DataSeederIntegrationTest.class
+org\burkina\carnet\sante\validation\validators\UserValidatorTest.class
+org\burkina\carnet\sante\controller\RoleControllerIntegrationTest.class

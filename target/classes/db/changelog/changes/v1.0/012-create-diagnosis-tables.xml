@@ -1,0 +1,243 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         012: Diagnosis Tables
+         Tables: condition, diagnosis
+         ============================================ -->
+
+    <!-- Changeset 012-01: Create Condition Table -->
+    <changeSet id="012-01-create-condition-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="conditions"/></not>
+        </preConditions>
+        
+        <comment>Create conditions table for patient conditions</comment>
+        
+        <createTable tableName="conditions">
+            <column name="condition_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="patient_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="condition_coded" type="int"/>
+            <column name="condition_non_coded" type="varchar(255)"/>
+            <column name="condition_coded_name_id" type="int"/>
+            <column name="clinical_status" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="verification_status" type="varchar(50)"/>
+            <column name="previous_version_id" type="int"/>
+            <column name="additional_detail" type="varchar(1024)"/>
+            <column name="onset_date" type="datetime"/>
+            <column name="end_date" type="datetime"/>
+            <column name="end_reason" type="int"/>
+            <column name="encounter_id" type="int"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="conditions" 
+                                baseColumnNames="patient_id"
+                                constraintName="fk_condition_patient"
+                                referencedTableName="patient" 
+                                referencedColumnNames="patient_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="conditions" 
+                                baseColumnNames="condition_coded"
+                                constraintName="fk_condition_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="conditions" 
+                                baseColumnNames="condition_coded_name_id"
+                                constraintName="fk_condition_concept_name"
+                                referencedTableName="concept_name" 
+                                referencedColumnNames="concept_name_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="conditions" 
+                                baseColumnNames="previous_version_id"
+                                constraintName="fk_condition_previous_version"
+                                referencedTableName="conditions" 
+                                referencedColumnNames="condition_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="conditions" 
+                                baseColumnNames="end_reason"
+                                constraintName="fk_condition_end_reason"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="RESTRICT"/>
+        
+        <addForeignKeyConstraint baseTableName="conditions" 
+                                baseColumnNames="encounter_id"
+                                constraintName="fk_condition_encounter"
+                                referencedTableName="encounter" 
+                                referencedColumnNames="encounter_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="conditions"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 012-02: Create Diagnosis Table -->
+    <changeSet id="012-02-create-diagnosis-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="diagnosis"/></not>
+        </preConditions>
+        
+        <comment>Create diagnosis table for encounter diagnoses</comment>
+        
+        <createTable tableName="diagnosis">
+            <column name="diagnosis_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="encounter_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="patient_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="condition_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="certainty" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rank" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Void fields -->
+            <column name="voided" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="voided_by" type="int"/>
+            <column name="date_voided" type="datetime"/>
+            <column name="void_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="diagnosis" 
+                                baseColumnNames="encounter_id"
+                                constraintName="fk_diagnosis_encounter"
+                                referencedTableName="encounter" 
+                                referencedColumnNames="encounter_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="diagnosis" 
+                                baseColumnNames="patient_id"
+                                constraintName="fk_diagnosis_patient"
+                                referencedTableName="patient" 
+                                referencedColumnNames="patient_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="diagnosis" 
+                                baseColumnNames="condition_id"
+                                constraintName="fk_diagnosis_condition"
+                                referencedTableName="conditions" 
+                                referencedColumnNames="condition_id"
+                                onDelete="CASCADE"/>
+        
+        <rollback>
+            <dropTable tableName="diagnosis"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 012-03: Create Indexes for Diagnosis Tables -->
+    <changeSet id="012-03-create-diagnosis-indexes" author="mocard">
+        <comment>Create performance indexes for diagnosis tables</comment>
+        
+        <!-- Condition indexes -->
+        <createIndex tableName="conditions" indexName="idx_condition_patient">
+            <column name="patient_id"/>
+        </createIndex>
+        <createIndex tableName="conditions" indexName="idx_condition_coded">
+            <column name="condition_coded"/>
+        </createIndex>
+        <createIndex tableName="conditions" indexName="idx_condition_encounter">
+            <column name="encounter_id"/>
+        </createIndex>
+        <createIndex tableName="conditions" indexName="idx_condition_clinical_status">
+            <column name="clinical_status"/>
+        </createIndex>
+        <createIndex tableName="conditions" indexName="idx_condition_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="conditions" indexName="idx_condition_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <!-- Diagnosis indexes -->
+        <createIndex tableName="diagnosis" indexName="idx_diagnosis_encounter">
+            <column name="encounter_id"/>
+        </createIndex>
+        <createIndex tableName="diagnosis" indexName="idx_diagnosis_patient">
+            <column name="patient_id"/>
+        </createIndex>
+        <createIndex tableName="diagnosis" indexName="idx_diagnosis_condition">
+            <column name="condition_id"/>
+        </createIndex>
+        <createIndex tableName="diagnosis" indexName="idx_diagnosis_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="diagnosis" indexName="idx_diagnosis_voided">
+            <column name="voided"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="conditions" indexName="idx_condition_patient"/>
+            <dropIndex tableName="conditions" indexName="idx_condition_coded"/>
+            <dropIndex tableName="conditions" indexName="idx_condition_encounter"/>
+            <dropIndex tableName="conditions" indexName="idx_condition_clinical_status"/>
+            <dropIndex tableName="conditions" indexName="idx_condition_uuid"/>
+            <dropIndex tableName="conditions" indexName="idx_condition_voided"/>
+            <dropIndex tableName="diagnosis" indexName="idx_diagnosis_encounter"/>
+            <dropIndex tableName="diagnosis" indexName="idx_diagnosis_patient"/>
+            <dropIndex tableName="diagnosis" indexName="idx_diagnosis_condition"/>
+            <dropIndex tableName="diagnosis" indexName="idx_diagnosis_uuid"/>
+            <dropIndex tableName="diagnosis" indexName="idx_diagnosis_voided"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

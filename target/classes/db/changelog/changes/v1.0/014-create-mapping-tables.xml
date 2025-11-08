@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <!-- ============================================
+         014: Mapping Tables
+         Tables: concept_reference_source, concept_reference_term, concept_map_type, concept_map
+         ============================================ -->
+
+    <!-- Changeset 014-01: Create Concept Reference Source Table -->
+    <changeSet id="014-01-create-concept-reference-source-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_reference_source"/></not>
+        </preConditions>
+        
+        <comment>Create concept_reference_source table for external terminology sources</comment>
+        
+        <createTable tableName="concept_reference_source">
+            <column name="concept_reference_source_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="hl7_code" type="varchar(50)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="concept_reference_source"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 014-02: Create Concept Reference Term Table -->
+    <changeSet id="014-02-create-concept-reference-term-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_reference_term"/></not>
+        </preConditions>
+        
+        <comment>Create concept_reference_term table for external terminology codes</comment>
+        
+        <createTable tableName="concept_reference_term">
+            <column name="concept_reference_term_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="concept_reference_source_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)"/>
+            <column name="description" type="text"/>
+            <column name="version" type="varchar(255)"/>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="concept_reference_term" 
+                                baseColumnNames="concept_reference_source_id"
+                                constraintName="fk_concept_reference_term_source"
+                                referencedTableName="concept_reference_source" 
+                                referencedColumnNames="concept_reference_source_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="concept_reference_term"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 014-03: Create Concept Map Type Table -->
+    <changeSet id="014-03-create-concept-map-type-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_map_type"/></not>
+        </preConditions>
+        
+        <comment>Create concept_map_type table for types of concept mappings</comment>
+        
+        <createTable tableName="concept_map_type">
+            <column name="concept_map_type_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="description" type="text"/>
+            <column name="is_hidden" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+            
+            <!-- Retire fields -->
+            <column name="retired" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="retired_by" type="int"/>
+            <column name="date_retired" type="datetime"/>
+            <column name="retire_reason" type="varchar(255)"/>
+        </createTable>
+        
+        <rollback>
+            <dropTable tableName="concept_map_type"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 014-04: Create Concept Map Table -->
+    <changeSet id="014-04-create-concept-map-table" author="mocard">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="concept_map"/></not>
+        </preConditions>
+        
+        <comment>Create concept_map table for concept to reference term mappings</comment>
+        
+        <createTable tableName="concept_map">
+            <column name="concept_map_id" type="int" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="concept_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="concept_reference_term_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="concept_map_type_id" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uuid" type="varchar(38)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            
+            <!-- Audit fields -->
+            <column name="creator" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_created" type="datetime" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="int"/>
+            <column name="date_changed" type="datetime"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="concept_map" 
+                                baseColumnNames="concept_id"
+                                constraintName="fk_concept_map_concept"
+                                referencedTableName="concept" 
+                                referencedColumnNames="concept_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="concept_map" 
+                                baseColumnNames="concept_reference_term_id"
+                                constraintName="fk_concept_map_reference_term"
+                                referencedTableName="concept_reference_term" 
+                                referencedColumnNames="concept_reference_term_id"
+                                onDelete="CASCADE"/>
+        
+        <addForeignKeyConstraint baseTableName="concept_map" 
+                                baseColumnNames="concept_map_type_id"
+                                constraintName="fk_concept_map_map_type"
+                                referencedTableName="concept_map_type" 
+                                referencedColumnNames="concept_map_type_id"
+                                onDelete="RESTRICT"/>
+        
+        <rollback>
+            <dropTable tableName="concept_map"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Changeset 014-05: Create Indexes for Mapping Tables -->
+    <changeSet id="014-05-create-mapping-indexes" author="mocard">
+        <comment>Create performance indexes for mapping tables</comment>
+        
+        <!-- Concept Reference Source indexes -->
+        <createIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_hl7">
+            <column name="hl7_code"/>
+        </createIndex>
+        <createIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Concept Reference Term indexes -->
+        <createIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_source">
+            <column name="concept_reference_source_id"/>
+        </createIndex>
+        <createIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_code">
+            <column name="code"/>
+        </createIndex>
+        <createIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        <createIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_retired">
+            <column name="retired"/>
+        </createIndex>
+        
+        <!-- Concept Map Type indexes -->
+        <createIndex tableName="concept_map_type" indexName="idx_concept_map_type_name">
+            <column name="name"/>
+        </createIndex>
+        <createIndex tableName="concept_map_type" indexName="idx_concept_map_type_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <!-- Concept Map indexes -->
+        <createIndex tableName="concept_map" indexName="idx_concept_map_concept">
+            <column name="concept_id"/>
+        </createIndex>
+        <createIndex tableName="concept_map" indexName="idx_concept_map_reference_term">
+            <column name="concept_reference_term_id"/>
+        </createIndex>
+        <createIndex tableName="concept_map" indexName="idx_concept_map_map_type">
+            <column name="concept_map_type_id"/>
+        </createIndex>
+        <createIndex tableName="concept_map" indexName="idx_concept_map_uuid">
+            <column name="uuid"/>
+        </createIndex>
+        
+        <rollback>
+            <dropIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_name"/>
+            <dropIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_hl7"/>
+            <dropIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_uuid"/>
+            <dropIndex tableName="concept_reference_source" indexName="idx_concept_reference_source_retired"/>
+            <dropIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_source"/>
+            <dropIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_code"/>
+            <dropIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_uuid"/>
+            <dropIndex tableName="concept_reference_term" indexName="idx_concept_reference_term_retired"/>
+            <dropIndex tableName="concept_map_type" indexName="idx_concept_map_type_name"/>
+            <dropIndex tableName="concept_map_type" indexName="idx_concept_map_type_uuid"/>
+            <dropIndex tableName="concept_map" indexName="idx_concept_map_concept"/>
+            <dropIndex tableName="concept_map" indexName="idx_concept_map_reference_term"/>
+            <dropIndex tableName="concept_map" indexName="idx_concept_map_map_type"/>
+            <dropIndex tableName="concept_map" indexName="idx_concept_map_uuid"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

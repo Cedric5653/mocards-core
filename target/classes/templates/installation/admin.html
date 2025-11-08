@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utilisateur Administrateur - MoCard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f5f5f5; }
+        .container { max-width: 600px; margin: 40px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c5aa0; text-align: center; margin-bottom: 30px; }
+        .form-group { margin: 20px 0; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; }
+        input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; box-sizing: border-box; }
+        input:focus { border-color: #2c5aa0; outline: none; }
+        .btn { background: #2c5aa0; color: white; padding: 12px 24px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; text-decoration: none; display: inline-block; margin: 10px 5px; }
+        .btn:hover { background: #1e3d6f; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #545b62; }
+        .progress { background: #e9ecef; height: 8px; border-radius: 4px; margin: 20px 0; }
+        .progress-bar { background: #2c5aa0; height: 100%; border-radius: 4px; width: 75%; }
+        .step-info { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        .password-requirements { background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #ffc107; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👤 Étape 3: Utilisateur Administrateur</h1>
+        
+        <div class="progress">
+            <div class="progress-bar"></div>
+        </div>
+        
+        <div class="step-info">
+            <strong>Étape 3 sur 4</strong> - Création de l'Utilisateur Administrateur
+        </div>
+        
+        <div th:if="${success}" style="background: #d4edda; color: #155724; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #c3e6cb;">
+            ✅ <strong th:text="${success}">Message de succès</strong>
+        </div>
+        
+        <div th:if="${error}" style="background: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #f5c6cb;">
+            ❌ <strong th:text="${error}">Message d'erreur</strong>
+        </div>
+        
+        <form action="/installation/admin" method="post" id="adminForm">
+            <!-- Champs cachés pour transmettre les informations MySQL -->
+            <input type="hidden" name="host" th:value="${host}" id="hiddenHost">
+            <input type="hidden" name="port" th:value="${port}" id="hiddenPort">
+            <input type="hidden" name="dbname" th:value="${dbname}" id="hiddenDbname">
+            <input type="hidden" name="dbUsername" th:value="${dbUsername}" id="hiddenDbUsername">
+            <input type="hidden" name="dbPassword" id="hiddenDbPassword">
+            
+            <div class="form-group">
+                <label for="username">Nom d'utilisateur :</label>
+                <input type="text" id="username" name="username" placeholder="admin" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Mot de passe :</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="confirmPassword">Confirmer le mot de passe :</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email :</label>
+                <input type="email" id="email" name="email" placeholder="admin@mocard.bf" required>
+            </div>
+            
+            <!-- Le mot de passe MySQL sera réutilisé automatiquement depuis l'étape précédente -->
+            <input type="hidden" id="mysqlPassword" name="dbPassword" th:value="${dbPassword}">
+            
+            <div class="password-requirements">
+                <strong>Exigences du mot de passe :</strong>
+                <ul>
+                    <li>Au moins 8 caractères</li>
+                    <li>Au moins une majuscule</li>
+                    <li>Au moins un chiffre</li>
+                    <li>Au moins un caractère spécial</li>
+                </ul>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button type="submit" class="btn">Continuer</button>
+                <a href="/installation/database" class="btn btn-secondary">Retour</a>
+            </div>
+        </form>
+        
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px;">
+            <p><em>Assistant d'Installation MOCARD</em></p>
+            <p style="background: #d1ecf1; padding: 10px; border-radius: 5px; margin-top: 15px; font-size: 12px; color: #0c5460; border: 1px solid #bee5eb;">
+                ℹ️ <strong>Note:</strong> L'utilisateur sera créé dans la table 'users' de la base de données MySQL avec un mot de passe haché de manière sécurisée.
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('adminForm').addEventListener('submit', function(e) {
+            var username = document.getElementById('username').value;
+            var password = document.getElementById('password').value;
+            var confirmPassword = document.getElementById('confirmPassword').value;
+            var email = document.getElementById('email').value;
+            
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert('Les mots de passe ne correspondent pas.');
+                return false;
+            }
+            
+            if (password.length < 8) {
+                e.preventDefault();
+                alert('Le mot de passe doit contenir au moins 8 caractères.');
+                return false;
+            }
+            
+            // Allow form submission
+            return true;
+        });
+    </script>
+</body>
+</html>
